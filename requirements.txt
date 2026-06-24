@@ -5,9 +5,9 @@
 #   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
 #   pip install -r requirements.txt
 torch==2.12.1
-torchvision==0.23.0
+torchvision==0.27.1
 ultralytics==8.4.76
-opencv-python==4.13.0.20260611
+opencv-python==4.13.0.92
 numpy==2.5.0
 PyYAML==6.0.2
 yt-dlp==2026.6.9
