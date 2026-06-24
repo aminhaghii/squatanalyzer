@@ -1,9 +1,9 @@
-# Tested with Python 3.13.
+# Tested with Python 3.14.
 # For CUDA acceleration install torch from the CUDA index first, e.g.:
 #   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 # then: pip install -r requirements.txt
 ultralytics==8.3.0
 opencv-python==4.10.0.84
-numpy==2.1.2
+numpy==2.5.0
 PyYAML==6.0.2
 yt-dlp==2024.10.7

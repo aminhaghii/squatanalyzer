@@ -1,0 +1,2 @@
+# Deterministic line endings for reproducibility across platforms.
+* text=auto eol=lf
