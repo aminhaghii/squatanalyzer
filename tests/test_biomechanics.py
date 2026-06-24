@@ -30,7 +30,7 @@ def test_torso_lean_vertical_and_45():
 
 
 def test_classify_depth_geometry_gate():
-    cfg = DepthConfig(deep_max_angle=90.0, partial_max_angle=110.0)
+    cfg = DepthConfig(deep_max_angle=90.0, partial_max_angle=110.0, hip_knee_tolerance_px=0.0)
     # knee bent AND hip below knee -> deep
     assert classify_depth(85.0, hip_y=200, knee_y=180, cfg=cfg) == "deep"
     # knee bent but hip ABOVE knee (forward-lean fake) -> not deep
@@ -38,6 +38,13 @@ def test_classify_depth_geometry_gate():
     assert classify_depth(105.0, hip_y=200, knee_y=180, cfg=cfg) == "partial"
     assert classify_depth(140.0, hip_y=200, knee_y=180, cfg=cfg) == "shallow"
     assert classify_depth(math.nan, 1, 2, cfg) == "unknown"
+
+
+def test_classify_depth_allows_small_pose_noise_near_parallel():
+    cfg = DepthConfig(deep_max_angle=90.0, partial_max_angle=110.0, hip_knee_tolerance_px=6.0)
+
+    assert classify_depth(85.0, hip_y=176.0, knee_y=180.0, cfg=cfg) == "deep"
+    assert classify_depth(85.0, hip_y=160.0, knee_y=180.0, cfg=cfg) == "partial"
 
 
 def test_one_euro_passes_first_and_nan():

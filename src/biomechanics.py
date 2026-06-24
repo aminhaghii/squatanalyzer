@@ -99,6 +99,7 @@ def torso_lean(mid_shoulder: Point, mid_hip: Point) -> float:
 class DepthConfig:
     deep_max_angle: float
     partial_max_angle: float
+    hip_knee_tolerance_px: float = 0.0
 
 
 def classify_depth(min_knee_angle: float, hip_y: float, knee_y: float, cfg: DepthConfig) -> str:
@@ -110,7 +111,7 @@ def classify_depth(min_knee_angle: float, hip_y: float, knee_y: float, cfg: Dept
     """
     if not all(np.isfinite([min_knee_angle, hip_y, knee_y])):
         return "unknown"
-    if min_knee_angle < cfg.deep_max_angle and hip_y >= knee_y:
+    if min_knee_angle < cfg.deep_max_angle and hip_y + cfg.hip_knee_tolerance_px >= knee_y:
         return "deep"
     if min_knee_angle < cfg.partial_max_angle:
         return "partial"

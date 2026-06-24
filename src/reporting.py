@@ -46,10 +46,7 @@ def classify_rep(
     torso_lean_safety_deg: float,
     perspective_reliable: bool,
 ) -> RepMetrics:
-    cfg = DepthConfig(
-        deep_max_angle=float(depth_cfg["deep_max_angle"]),
-        partial_max_angle=float(depth_cfg["partial_max_angle"]),
-    )
+    cfg = DepthConfig(**depth_cfg)
     return RepMetrics(
         rep_id=rep.rep_id,
         min_knee_angle=rep.min_knee_angle,
@@ -76,7 +73,7 @@ def write_csv(path: Path, reps: list[RepMetrics]) -> None:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
         for rep in reps:
-            writer.writerow(asdict(rep))
+            writer.writerow(_csv_safe(asdict(rep)))
 
 
 def draw_overlay(
@@ -139,3 +136,7 @@ def _json_safe(value: Any) -> Any:
     if isinstance(value, list):
         return [_json_safe(v) for v in value]
     return value
+
+
+def _csv_safe(row: dict[str, Any]) -> dict[str, Any]:
+    return {key: ("" if isinstance(value, float) and not math.isfinite(value) else value) for key, value in row.items()}

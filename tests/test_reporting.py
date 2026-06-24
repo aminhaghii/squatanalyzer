@@ -36,6 +36,17 @@ def test_classify_rep_combines_depth_perspective_and_form_flags():
     assert metric.low_confidence_angle is True
 
 
+def test_classify_rep_uses_depth_geometry_tolerance():
+    metric = classify_rep(
+        _rep(hip_y_at_bottom=176.0, knee_y_at_bottom=180.0),
+        depth_cfg={"deep_max_angle": 90.0, "partial_max_angle": 110.0, "hip_knee_tolerance_px": 6.0},
+        torso_lean_safety_deg=45.0,
+        perspective_reliable=True,
+    )
+
+    assert metric.depth_class == "deep"
+
+
 def test_write_json_converts_nan_to_null(tmp_path):
     out = tmp_path / "summary.json"
     metrics = [
@@ -82,6 +93,29 @@ def test_write_csv_has_expected_columns(tmp_path):
     assert rows[0]["rep_id"] == "2"
     assert rows[0]["depth_class"] == "partial"
     assert rows[0]["high_stress_form"] == "False"
+
+
+def test_write_csv_serializes_nan_as_empty_cell(tmp_path):
+    out = tmp_path / "reps.csv"
+    metrics = [
+        RepMetrics(
+            rep_id=1,
+            min_knee_angle=math.nan,
+            depth_class="unknown",
+            torso_lean_at_bottom=math.nan,
+            high_stress_form=False,
+            low_confidence_angle=True,
+            t_start=0.0,
+            t_bottom=0.0,
+            t_end=0.0,
+        )
+    ]
+
+    write_csv(out, metrics)
+
+    row = next(csv.DictReader(out.open(newline="")))
+    assert row["min_knee_angle"] == ""
+    assert row["torso_lean_at_bottom"] == ""
 
 
 def test_draw_overlay_preserves_frame_shape():
