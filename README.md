@@ -1,0 +1,119 @@
+# Single-Camera Squat Rep & Form Analyzer
+
+Command-line tool for analyzing squat videos from a single RGB camera. It counts reps, reports per-rep depth and torso-lean metrics, writes machine-readable summaries, and produces an annotated video with skeleton and live angle readouts.
+
+## Setup
+
+Python 3.14 was used for development.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+pip install pytest
+```
+
+For faster inference on an NVIDIA GPU, install CUDA PyTorch first:
+
+```bash
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements.txt
+```
+
+`ffmpeg` is required only when downloading/trimming YouTube clips:
+
+```bash
+winget install Gyan.FFmpeg
+```
+
+## Run
+
+Analyze a local video:
+
+```bash
+python main.py --video data/squat_clip.mp4
+```
+
+Analyze a YouTube segment:
+
+```bash
+python main.py --url "https://www.youtube.com/watch?v=VIDEO_ID" --start 12 --end 42
+```
+
+The YouTube path is cache-first. The tool checks `data/` for the target clip and skips network access when the clip already exists. This avoids evaluator runs failing because YouTube returns a transient 403 or the network is unavailable.
+
+Outputs are written under `outputs/<clip_name>/`:
+
+- `<clip>_annotated.mp4`
+- `<clip>_summary.json`
+- `<clip>_reps.csv`
+
+## Approach
+
+Pose estimation uses YOLOv8-pose through Ultralytics. It was chosen over MediaPipe because it handles partial occlusion better in real gym footage and can use CUDA when available. The wrapper is lazy-imported so math and state-machine tests do not require heavy ML dependencies.
+
+The pipeline is:
+
+```text
+video -> YOLO keypoints -> TTL occlusion memory -> One-Euro smoothing
+      -> perspective/view checks -> knee and torso angles -> FSM rep counter
+      -> CSV/JSON/video reporting
+```
+
+Rep counting is a finite state machine with separate down/up thresholds, hysteresis, and minimum rep duration. NaN angles caused by long occlusion are ignored instead of freezing the state.
+
+Depth classification combines knee angle and hip/knee image geometry:
+
+- `deep`: min knee angle `< 90 deg` and `hip_y >= knee_y`
+- `partial`: min knee angle `< 110 deg`
+- `shallow`: otherwise
+- `unknown`: insufficient valid data
+
+This avoids classifying a heavy forward lean as deep solely because the knee angle appears small in 2D.
+
+Torso lean is measured relative to the vertical image axis. Reps above `form.torso_lean_safety_deg` are flagged as `high_stress_form` in CSV/JSON and visually warned in the annotated video.
+
+## Robustness
+
+Short keypoint dropouts are bridged by `keypoint_ttl_frames` in `config.yaml`. After the TTL expires, the keypoint is emitted as NaN. This prevents stale coordinates from flatlining into the One-Euro filter and FSM.
+
+Perspective handling is explicit. The analyzer estimates view from shoulder spread divided by torso length, marks front-view knee angles as lower confidence, and records that as `low_confidence_angle` in the rep output. This is a 2D method, so it cannot recover true 3D joint angles from an arbitrary camera angle.
+
+## Benchmarking
+
+Create a ground-truth CSV:
+
+```csv
+clip,total_reps
+squat_clip,5
+another_clip,8
+```
+
+Then run:
+
+```bash
+python evaluate.py --ground-truth ground_truth.csv --predictions-dir outputs --out outputs/evaluation.csv
+```
+
+The report prints rep-count MAE and exact-match rate and writes per-clip errors.
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+Current tests cover angle math, One-Euro smoothing behavior, TTL occlusion memory, perspective classification, FSM rep counting, cache-first video acquisition, reporting serialization, the end-to-end pipeline with a synthetic video, and benchmark evaluation.
+
+## Limitations
+
+This is a 2D analyzer. Camera height, lens distortion, body rotation, and front-view squats can bias measured angles. The code flags low-confidence perspective cases but does not perform 3D pose lifting or camera calibration.
+
+The default thresholds are intentionally conservative and configurable. On a larger labeled dataset, I would tune the FSM thresholds, depth gates, and perspective ratio cutoffs per camera setup.
+
+## Future Work
+
+- Add a small labeled validation set with expected rep counts and manual per-rep depth labels.
+- Support batch URL manifests directly from CSV/JSON.
+- Add optional 3D pose lifting or camera calibration for stronger biomechanical interpretation.
+- Add side-by-side debug plots of raw vs smoothed angles for threshold tuning.
