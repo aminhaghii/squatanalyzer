@@ -1,0 +1,33 @@
+# Static configuration for the squat analyzer.
+# All tunable thresholds live here so the code carries no magic numbers.
+
+pose:
+  model: yolov8s-pose.pt   # auto-downloaded by ultralytics on first run
+  min_keypoint_confidence: 0.5
+  keypoint_ttl_frames: 8   # max consecutive frames a stale keypoint may be reused
+
+smoothing:
+  # One-Euro filter parameters (operate on raw pixel coordinates).
+  min_cutoff: 1.0
+  beta: 0.02
+  d_cutoff: 1.0
+
+rep_counting:
+  # Knee-angle gates for the finite state machine (degrees).
+  down_enter_angle: 110.0   # below this -> entering the descent
+  up_enter_angle: 150.0     # above this -> rep completed on the way up
+  hysteresis_deg: 5.0       # dead-band so micro-fluctuations don't toggle state
+  min_rep_seconds: 1.0      # time debounce: ignore reps faster than this
+
+depth:
+  # Depth is classified from BOTH knee angle and hip-vs-knee geometry.
+  deep_max_angle: 90.0      # knee angle must be below this for a "deep" rep
+  partial_max_angle: 110.0  # between deep_max and this -> "partial", else "shallow"
+
+form:
+  torso_lean_safety_deg: 45.0   # torso lean beyond this -> high_stress_form flag
+
+perspective:
+  # shoulder_spread / torso_length below this -> treated as a side view.
+  side_view_ratio: 0.35
+  front_view_ratio: 0.6     # above this -> front view (knee angle unreliable)

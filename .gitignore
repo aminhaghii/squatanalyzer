@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Project artifacts
+outputs/
+data/*.mp4
+data/*.mkv
+data/*.webm
+*.pt
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
