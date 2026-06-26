@@ -17,10 +17,10 @@ def _rep_angles(n_frames: int, top: float = 170.0, bottom: float = 70.0):
     return np.concatenate([down, up])
 
 
-def _feed(counter: RepCounter, angles, t0=0.0, hip_y=200.0, knee_y=180.0, lean=10.0):
+def _feed(counter: RepCounter, angles, t0=0.0, hip_y=200.0, knee_y=180.0, lean=10.0, reliable=True):
     reps = []
     for i, a in enumerate(angles):
-        r = counter.update(t0 + i / FPS, float(a), hip_y, knee_y, lean)
+        r = counter.update(t0 + i / FPS, float(a), hip_y, knee_y, lean, reliable)
         if r is not None:
             reps.append(r)
     return reps
@@ -60,3 +60,18 @@ def test_nan_frames_do_not_break_state():
     angles[40:45] = np.nan  # occlusion burst mid-rep
     reps = _feed(counter, angles)
     assert counter.rep_count == 1
+
+
+def test_reliability_captured_at_bottom_not_last_frame():
+    # Reliable on descent/ascent but UNRELIABLE at the deepest frame -> result False.
+    counter = RepCounter(CFG)
+    angles = _rep_angles(90)
+    bottom_idx = int(np.argmin(angles))
+    reps = []
+    for i, a in enumerate(angles):
+        reliable = i != bottom_idx
+        r = counter.update(i / FPS, float(a), 200.0, 180.0, 10.0, reliable)
+        if r is not None:
+            reps.append(r)
+    assert len(reps) == 1
+    assert reps[0].perspective_reliable_at_bottom is False

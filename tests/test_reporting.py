@@ -15,6 +15,7 @@ def _rep(**overrides):
         torso_lean_at_bottom=50.0,
         hip_y_at_bottom=220.0,
         knee_y_at_bottom=180.0,
+        perspective_reliable_at_bottom=True,
         t_start=0.2,
         t_bottom=0.8,
         t_end=1.5,
@@ -25,10 +26,9 @@ def _rep(**overrides):
 
 def test_classify_rep_combines_depth_perspective_and_form_flags():
     metric = classify_rep(
-        _rep(),
+        _rep(perspective_reliable_at_bottom=False),
         depth_cfg={"deep_max_angle": 90.0, "partial_max_angle": 110.0},
         torso_lean_safety_deg=45.0,
-        perspective_reliable=False,
     )
 
     assert metric.depth_class == "deep"
@@ -41,7 +41,6 @@ def test_classify_rep_uses_depth_geometry_tolerance():
         _rep(hip_y_at_bottom=176.0, knee_y_at_bottom=180.0),
         depth_cfg={"deep_max_angle": 90.0, "partial_max_angle": 110.0, "hip_knee_tolerance_px": 6.0},
         torso_lean_safety_deg=45.0,
-        perspective_reliable=True,
     )
 
     assert metric.depth_class == "deep"

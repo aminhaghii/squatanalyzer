@@ -80,7 +80,6 @@ class SquatAnalyzer:
         perspective_cfg = PerspectiveConfig(**self._cfg.perspective)
 
         reps: list[RepMetrics] = []
-        last_reliable = True
 
         try:
             for frame_idx, frame in frames(cap):
@@ -91,8 +90,6 @@ class SquatAnalyzer:
 
                 view, _ = classify_view(smoothed, perspective_cfg)
                 reliable = knee_angle_is_reliable(view)
-                if view != "unknown":
-                    last_reliable = reliable
 
                 leg_name, leg = select_leg(confidences)
                 hip_i, knee_i, ankle_i = leg
@@ -105,6 +102,7 @@ class SquatAnalyzer:
                     hip_y=float(smoothed[hip_i, 1]),
                     knee_y=float(smoothed[knee_i, 1]),
                     torso_lean=lean,
+                    perspective_reliable=reliable,
                 )
                 if result is not None:
                     reps.append(
@@ -112,7 +110,6 @@ class SquatAnalyzer:
                             result,
                             depth_cfg=self._cfg.depth,
                             torso_lean_safety_deg=float(self._cfg.form["torso_lean_safety_deg"]),
-                            perspective_reliable=last_reliable,
                         )
                     )
 

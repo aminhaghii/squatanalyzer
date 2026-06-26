@@ -44,7 +44,6 @@ def classify_rep(
     rep: RepResult,
     depth_cfg: dict[str, float],
     torso_lean_safety_deg: float,
-    perspective_reliable: bool,
 ) -> RepMetrics:
     cfg = DepthConfig(**depth_cfg)
     return RepMetrics(
@@ -53,7 +52,7 @@ def classify_rep(
         depth_class=classify_depth(rep.min_knee_angle, rep.hip_y_at_bottom, rep.knee_y_at_bottom, cfg),
         torso_lean_at_bottom=rep.torso_lean_at_bottom,
         high_stress_form=_gt(rep.torso_lean_at_bottom, torso_lean_safety_deg),
-        low_confidence_angle=not perspective_reliable,
+        low_confidence_angle=not rep.perspective_reliable_at_bottom,
         t_start=rep.t_start,
         t_bottom=rep.t_bottom,
         t_end=rep.t_end,
