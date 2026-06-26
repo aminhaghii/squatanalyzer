@@ -104,6 +104,17 @@ python evaluate.py --ground-truth ground_truth.csv --predictions-dir outputs --o
 
 The report prints rep-count MAE and exact-match rate and writes per-clip errors.
 
+### Measured results
+
+| Clip | View | Reps (actual / predicted) | Notes |
+|------|------|---------------------------|-------|
+| Goblet squat, side profile (`MhqU3LU_7sE`, 0–25s) | side | 3 / 3 | min knee angle 39–46° → all `deep`; torso lean 14–16°; MAE 0.0, exact-match 1.0 |
+| Heavy barbell squat, 590×5 (`WmIIK4xo2ls`, 0–30s) | side | 5 / 0 | hard case: bar/plates/rack occlude the ankle and hip, so the knee angle is mostly dropped (NaN). Honest failure mode of a single 2D camera under heavy occlusion. |
+
+Takeaway: on a clean, unobstructed side view the counter and depth classifier
+are accurate. Heavy-occlusion footage degrades pose quality enough that angles
+are dropped rather than guessed — the conservative choice, but it costs recall.
+
 ## Tests
 
 ```bash
