@@ -20,11 +20,18 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
 pip install -r requirements.txt
 ```
 
-`ffmpeg` is required only when downloading/trimming YouTube clips:
+Downloading/trimming YouTube clips needs two extra tools (not required when
+you pass a local `--video`):
 
 ```bash
-winget install Gyan.FFmpeg
+winget install Gyan.FFmpeg            # ffmpeg: trims/merges the clip
+winget install OpenJS.NodeJS          # or Deno: solves YouTube's JS challenge
 ```
+
+The JS runtime matters: YouTube now gates extraction behind a JavaScript
+challenge. Without a runtime to solve it, `yt-dlp` intermittently fails with
+*"Sign in to confirm you're not a bot."* The downloader is configured to use
+Node.js or Deno plus the remote solver script to pass this automatically.
 
 ## Run
 
