@@ -30,7 +30,8 @@ def evaluate_rep_counts(ground_truth_csv: Path, predictions_dir: Path) -> Evalua
         for item in csv.DictReader(f):
             clip = item["clip"]
             expected = int(item["total_reps"])
-            predicted = _read_predicted_count(predictions_dir / f"{clip}_summary.json")
+            # main.py writes outputs under a per-clip subdirectory.
+            predicted = _read_predicted_count(predictions_dir / clip / f"{clip}_summary.json")
             rows.append(EvaluationRow(clip, expected, predicted, predicted - expected))
 
     if not rows:
