@@ -67,20 +67,41 @@ def get_clip(url: str, start: float, end: float, cache_dir: Path, max_height: in
 
 def _download_section(url: str, start: float, end: float, out_path: Path, max_height: int) -> None:
     from yt_dlp import YoutubeDL
-    from yt_dlp.utils import download_range_func
+    from yt_dlp.utils import DownloadError, download_range_func
 
     opts = {
-        "format": f"bestvideo[height<={max_height}]+bestaudio/best[height<={max_height}]",
+        # Prefer H.264 (avc1): OpenCV reads it reliably, whereas the default
+        # AV1/VP9 streams may fail to decode through cv2's bundled ffmpeg.
+        "format": (
+            f"bv*[vcodec^=avc1][height<={max_height}]+ba[ext=m4a]/"
+            f"b[vcodec^=avc1][height<={max_height}]/"
+            f"bv*[height<={max_height}]+ba/b[height<={max_height}]"
+        ),
         "outtmpl": str(out_path.with_suffix("")) + ".%(ext)s",
         "download_ranges": download_range_func(None, [(start, end)]),
         "force_keyframes_at_cuts": True,
         "merge_output_format": "mp4",
+        # YouTube now gates extraction behind a JS challenge; without a runtime
+        # to solve it, downloads intermittently fail with "Sign in to confirm
+        # you're not a bot". Use a local JS runtime (node/deno) plus the remote
+        # solver script to pass the challenge. Degrades gracefully if absent.
+        "js_runtimes": {"node": {"path": None}, "deno": {"path": None}},
+        "remote_components": ["ejs:github"],
+        "retries": 10,
+        "fragment_retries": 10,
         "quiet": True,
         "no_warnings": True,
     }
-    with YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=True)
-        produced = Path(ydl.prepare_filename(info)).with_suffix(".mp4")
+    try:
+        with YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            produced = Path(ydl.prepare_filename(info)).with_suffix(".mp4")
+    except DownloadError as exc:
+        raise RuntimeError(
+            f"yt-dlp failed for {url}: {exc}. If this is a bot/sign-in check, "
+            "install a JS runtime (e.g. Node.js or Deno) so the YouTube "
+            "challenge can be solved, then retry."
+        ) from exc
     if produced != out_path and produced.exists():
         produced.replace(out_path)
 
