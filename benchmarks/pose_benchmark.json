@@ -1,0 +1,39 @@
+{
+  "host": {
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "python": "3.14.5",
+    "torch": "2.12.1+cu126",
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU"
+  },
+  "results": [
+    {
+      "model": "yolov8s-pose.pt",
+      "device": "cpu",
+      "video": "MhqU3LU_7sE_0-25.mp4",
+      "resolution": "406x720",
+      "frames_measured": 60,
+      "warmup_frames": 5,
+      "mean_latency_ms": 84.696,
+      "median_latency_ms": 84.306,
+      "p95_latency_ms": 91.673,
+      "min_latency_ms": 75.718,
+      "max_latency_ms": 95.178,
+      "mean_fps": 11.81
+    },
+    {
+      "model": "yolov8s-pose.pt",
+      "device": "cuda",
+      "video": "MhqU3LU_7sE_0-25.mp4",
+      "resolution": "406x720",
+      "frames_measured": 60,
+      "warmup_frames": 5,
+      "mean_latency_ms": 9.667,
+      "median_latency_ms": 9.217,
+      "p95_latency_ms": 11.731,
+      "min_latency_ms": 8.269,
+      "max_latency_ms": 15.589,
+      "mean_fps": 103.44
+    }
+  ]
+}

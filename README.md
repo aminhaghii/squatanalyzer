@@ -115,13 +115,34 @@ Takeaway: on a clean, unobstructed side view the counter and depth classifier
 are accurate. Heavy-occlusion footage degrades pose quality enough that angles
 are dropped rather than guessed — the conservative choice, but it costs recall.
 
+## Performance
+
+`benchmark.py` times pose inference per frame and writes a JSON artifact to
+`benchmarks/`. It can benchmark several devices in one run:
+
+```bash
+python benchmark.py --video data/MhqU3LU_7sE_0-25.mp4 --devices cpu,cuda
+```
+
+Measured here with `yolov8s-pose` on an Intel i7-13620H / RTX 4050 Laptop
+(406×720 clip, 60 frames, 5 warm-up) — see `benchmarks/pose_benchmark.json`:
+
+| Device | Mean latency | p95 latency | Throughput |
+|--------|-------------|-------------|------------|
+| CPU | 84.7 ms/frame | 91.7 ms | ~11.8 FPS |
+| CUDA (RTX 4050) | 9.7 ms/frame | 11.7 ms | ~103 FPS |
+
+The GPU is ~9× faster and runs comfortably above real time; the CPU path is
+slower than real time but fine for offline analysis. This measures the pose
+stage only (the dominant cost); smoothing, the FSM, and reporting are negligible.
+
 ## Tests
 
 ```bash
 python -m pytest -q
 ```
 
-Current tests cover angle math, One-Euro smoothing behavior, TTL occlusion memory, perspective classification, FSM rep counting, cache-first video acquisition, reporting serialization, the end-to-end pipeline with a synthetic video, and benchmark evaluation.
+Current tests cover angle math, One-Euro smoothing behavior, TTL occlusion memory, perspective classification, FSM rep counting, cache-first video acquisition, reporting serialization, the end-to-end pipeline with a synthetic video, rep-count evaluation, and pose-throughput benchmarking statistics.
 
 ## Limitations
 
