@@ -12,28 +12,28 @@
       "device": "cpu",
       "video": "MhqU3LU_7sE_0-25.mp4",
       "resolution": "406x720",
-      "frames_measured": 60,
-      "warmup_frames": 5,
-      "mean_latency_ms": 84.696,
-      "median_latency_ms": 84.306,
-      "p95_latency_ms": 91.673,
-      "min_latency_ms": 75.718,
-      "max_latency_ms": 95.178,
-      "mean_fps": 11.81
+      "frames_measured": 100,
+      "warmup_frames": 10,
+      "mean_latency_ms": 65.751,
+      "median_latency_ms": 65.573,
+      "p95_latency_ms": 72.184,
+      "min_latency_ms": 59.027,
+      "max_latency_ms": 75.836,
+      "mean_fps": 15.21
     },
     {
       "model": "yolov8s-pose.pt",
       "device": "cuda",
       "video": "MhqU3LU_7sE_0-25.mp4",
       "resolution": "406x720",
-      "frames_measured": 60,
-      "warmup_frames": 5,
-      "mean_latency_ms": 9.667,
-      "median_latency_ms": 9.217,
-      "p95_latency_ms": 11.731,
-      "min_latency_ms": 8.269,
-      "max_latency_ms": 15.589,
-      "mean_fps": 103.44
+      "frames_measured": 100,
+      "warmup_frames": 10,
+      "mean_latency_ms": 8.184,
+      "median_latency_ms": 8.049,
+      "p95_latency_ms": 9.515,
+      "min_latency_ms": 6.974,
+      "max_latency_ms": 10.979,
+      "mean_fps": 122.18
     }
   ]
 }

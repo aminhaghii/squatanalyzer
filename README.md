@@ -2,23 +2,35 @@
 
 Command-line tool for analyzing squat videos from a single RGB camera. It counts reps, reports per-rep depth and torso-lean metrics, writes machine-readable summaries, and produces an annotated video with skeleton and live angle readouts.
 
+![Annotated squat analysis demo](docs/assets/demo.gif)
+
+*Live skeleton overlay with per-frame knee angle, torso lean, detected camera view, and rep count. The clip above is a deliberately hard case — a loaded barbell occludes the torso, so the tool reports `Torso: NA` / `View: unknown` instead of emitting a wrong angle.*
+
 ## Setup
 
-Python 3.14 was used for development.
+Developed and tested on **Python 3.14**, but it runs on **Python 3.11–3.14**.
+The only hard constraint is that PyTorch and Ultralytics must provide wheels for
+your interpreter; if a pinned version fails to install, see
+[Troubleshooting](#troubleshooting).
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
 pip install -r requirements.txt
-pip install pytest
 ```
 
-For faster inference on an NVIDIA GPU, install CUDA PyTorch first:
+This installs a CPU build of PyTorch by default, which works everywhere. For
+faster inference on an NVIDIA GPU, install a CUDA build first (pick the index
+matching your driver — `cu126` shown here):
 
 ```bash
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
 pip install -r requirements.txt
 ```
+
+The code is device-aware: it uses CUDA automatically when available and falls
+back to CPU otherwise, so no code change is needed either way.
 
 Downloading/trimming YouTube clips needs two extra tools (not required when
 you pass a local `--video`):
@@ -122,17 +134,21 @@ are dropped rather than guessed — the conservative choice, but it costs recall
 
 ```bash
 python benchmark.py --video data/MhqU3LU_7sE_0-25.mp4 --devices cpu,cuda
+python benchmarks/plot_benchmark.py   # render the chart below from that JSON
 ```
 
-Measured here with `yolov8s-pose` on an Intel i7-13620H / RTX 4050 Laptop
-(406×720 clip, 60 frames, 5 warm-up) — see `benchmarks/pose_benchmark.json`:
+![Pose inference benchmark: CPU vs GPU](docs/assets/benchmark.png)
+
+Measured with `yolov8s-pose` on an Intel i7-13620H / RTX 4050 Laptop
+(406×720 clip, 100 frames, 10 warm-up) — raw numbers in
+`benchmarks/pose_benchmark.json`:
 
 | Device | Mean latency | p95 latency | Throughput |
 |--------|-------------|-------------|------------|
-| CPU | 84.7 ms/frame | 91.7 ms | ~11.8 FPS |
-| CUDA (RTX 4050) | 9.7 ms/frame | 11.7 ms | ~103 FPS |
+| CPU | 65.8 ms/frame | 74.9 ms | ~15 FPS |
+| CUDA (RTX 4050) | 8.2 ms/frame | ~12 ms | ~122 FPS |
 
-The GPU is ~9× faster and runs comfortably above real time; the CPU path is
+The GPU is ~8× faster and runs well above real time (30 FPS); the CPU path is
 slower than real time but fine for offline analysis. This measures the pose
 stage only (the dominant cost); smoothing, the FSM, and reporting are negligible.
 
@@ -141,6 +157,8 @@ stage only (the dominant cost); smoothing, the FSM, and reporting are negligible
 ```bash
 python -m pytest -q
 ```
+
+Install test/plot tooling first with `pip install -r requirements-dev.txt`.
 
 Current tests cover angle math, One-Euro smoothing behavior, TTL occlusion memory, perspective classification, FSM rep counting, cache-first video acquisition, reporting serialization, the end-to-end pipeline with a synthetic video, rep-count evaluation, and pose-throughput benchmarking statistics.
 
@@ -156,3 +174,19 @@ The default thresholds are intentionally conservative and configurable. On a lar
 - Support batch URL manifests directly from CSV/JSON.
 - Add optional 3D pose lifting or camera calibration for stronger biomechanical interpretation.
 - Add side-by-side debug plots of raw vs smoothed angles for threshold tuning.
+
+## Troubleshooting
+
+- **`pip install` fails on torch / numpy:** your Python is likely newer or
+  older than the pinned wheels target. Either use Python 3.11–3.13, or install
+  the latest compatible torch manually (`pip install torch torchvision`) and
+  then `pip install -r requirements.txt` for the rest.
+- **`ffmpeg not found`:** only needed for YouTube downloads. Install it
+  (`winget install Gyan.FFmpeg`) or pass an already-downloaded clip with
+  `--video`.
+- **`Sign in to confirm you're not a bot`:** YouTube's JS challenge needs a
+  runtime. Install Node.js (`winget install OpenJS.NodeJS`) or Deno; the
+  downloader uses it automatically.
+- **No GPU / want to force CPU:** pass `--device cpu`. The tool also works with
+  no NVIDIA GPU at all (CPU is the default torch build).
+
